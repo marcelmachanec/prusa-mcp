@@ -10,9 +10,9 @@ The main checkout already covers inventory, spool weighing, shopping lists, prin
 
 ## Implementation and pilot status
 
-The working checkout now includes the accounting changes, schema migration 5, the standalone watcher, and the two reconciliation tools. Automated tests cover competing writers, rollback, replay after restart, both development layouts of schema version 4, and correction retries. A local MCP client exercised discovery, correction, retry, and the monthly report over stdio.
+*Updated 2026-12-02.* `main` now includes the accounting changes, schema migration 5, the standalone watcher (`prusa-watch`), and the two reconciliation tools (`list_unresolved_prints`, `resolve_print_usage`). They were merged in [#7](https://github.com/marcelmachanec/prusa-mcp/pull/7) (`8ae7c79`, 2026-11-24, 168 tests passed and 1 skipped at merge), followed by the executor-report change in #8 (`3a1fb32`, 2026-11-26). Automated tests cover competing writers, rollback, replay after restart, both development layouts of schema version 4, and correction retries. A local MCP client exercised discovery, correction, retry, and the monthly report over stdio.
 
-The next acceptance step is the [operator-led pilot](README.md#run-the-print-watcher-on-windows). This implementation has **zero live pilot observations**. Miss rates, inventory drift, and the frequency of manual interventions are still unknown. Record the first print's outcome here before selecting the next improvement.
+The next acceptance step is the [operator-led pilot](README.md#run-the-print-watcher-on-windows). As of 2026-12-02 this implementation still has **zero live pilot observations**. Miss rates, inventory drift, and the frequency of manual interventions are still unknown. [T-2026-11-23-05](.agents/tasks/T-2026-11-23-05.md) (`status: awaiting pilot`) waits for a real operator-started print. Record the first print's outcome here before selecting the next improvement.
 
 The five executor packets cover [atomic writes](.agents/tasks/T-2026-11-23-01.md), [quote and currency handling](.agents/tasks/T-2026-11-23-02.md), [watcher integration](.agents/tasks/T-2026-11-23-03.md), [reconciliation and pilot](.agents/tasks/T-2026-11-23-04.md), and [pilot review](.agents/tasks/T-2026-11-23-05.md).
 
