@@ -1,0 +1,30 @@
+# CodeRabbit V2. Takes effect after this config is published to the repository.
+language: en-US
+reviews:
+  profile: chill
+  high_level_summary: false
+  poem: false
+  auto_apply_labels: false
+  auto_assign_reviewers: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+  path_filters:
+    - "!**/.env"
+    - "!**/.env.*"
+    - "!**/.mcp.json"
+    - "!data/**"
+    - "!**/*.db"
+    - "!**/*.db-*"
+    - "!**/.aws/**"
+    - "!**/.venv/**"
+    - "!**/node_modules/**"
+    - "!.claude/worktrees/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Read AGENTS.md as the single source of project rules. Focus on actionable
+        correctness, regression, security and test-coverage findings with concrete
+        evidence. Distinguish code verification from operator/printer acceptance.
+        Do not suggest reading secrets or the production print database.
