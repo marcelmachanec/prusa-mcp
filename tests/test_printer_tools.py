@@ -71,7 +71,16 @@ async def test_printer_tools_with_mock_transport(
     elif result_key == "online":
         assert parsed == {"online": False, "host": "printer.test"}
     else:
-        assert parsed["error"].startswith("PrusaLink error: ")
+        messages = {
+            "connect": "PrusaLink unreachable: printer offline or wrong PRUSA_HOST.",
+            "unauthorized": (
+                "PrusaLink API key rejected (HTTP 401): check PRUSA_API_KEY."
+            ),
+            "timeout": (
+                "PrusaLink timed out after 10 s: printer busy or network slow."
+            ),
+        }
+        assert parsed == {"error": messages[failure]}
 
 
 @pytest.mark.asyncio

@@ -11,7 +11,7 @@ import aiosqlite
 from mcp.server.fastmcp import FastMCP
 
 from prusa_mcp import db, slicer
-from prusa_mcp.prusalink import PrusaLinkClient
+from prusa_mcp.prusalink import PrusaLinkClient, describe_error
 
 PROJECT_DIR = Path(__file__).parent.parent.parent
 DB_PATH = os.environ.get("PRUSA_MCP_DB_PATH", str(PROJECT_DIR / "data" / "prints.db"))
@@ -657,7 +657,7 @@ async def get_printer_status() -> str:
         data = await app.prusa.get_printer()
         return json.dumps({"printer": data}, indent=2)
     except Exception as e:
-        return json.dumps({"error": f"PrusaLink error: {e}"})
+        return json.dumps({"error": describe_error(e)})
 
 
 @mcp.tool()
@@ -676,7 +676,7 @@ async def get_current_job() -> str:
         data = await app.prusa.get_job()
         return json.dumps({"job": data}, indent=2)
     except Exception as e:
-        return json.dumps({"error": f"PrusaLink error: {e}"})
+        return json.dumps({"error": describe_error(e)})
 
 
 @mcp.tool()
@@ -816,7 +816,7 @@ async def printer_status_resource() -> str:
         data = await app.prusa.get_printer()
         return json.dumps({"printer": data}, indent=2)
     except Exception as e:
-        return json.dumps({"error": f"PrusaLink error: {e}"})
+        return json.dumps({"error": describe_error(e)})
 
 
 # =============================================================================
