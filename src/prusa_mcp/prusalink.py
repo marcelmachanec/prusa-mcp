@@ -4,6 +4,7 @@ from urllib.parse import quote
 
 import httpx
 
+REQUEST_TIMEOUT_S = 10.0
 # Big ASCII G-code: the printer may need a while to write it to USB.
 UPLOAD_TIMEOUT = httpx.Timeout(10.0, read=120.0, write=120.0)
 DOWNLOAD_TIMEOUT = httpx.Timeout(10.0, read=60.0)
@@ -22,6 +23,27 @@ def _parse_grams(match: re.Match[bytes]) -> float | None:
     return grams if math.isfinite(grams) else None
 
 
+def describe_error(exc: Exception) -> str:
+    """Short, actionable message for a failed request.
+
+    Never includes the exception text, so headers and the API key cannot leak.
+    """
+    # TimeoutException is also a TransportError, so it must be checked first.
+    if isinstance(exc, httpx.TimeoutException):
+        return (
+            f"PrusaLink timed out after {REQUEST_TIMEOUT_S:g} s: "
+            "printer busy or network slow."
+        )
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code in (401, 403):
+            return f"PrusaLink API key rejected (HTTP {code}): check PRUSA_API_KEY."
+        return f"PrusaLink returned HTTP {code}."
+    if isinstance(exc, httpx.TransportError):
+        return "PrusaLink unreachable: printer offline or wrong PRUSA_HOST."
+    return f"PrusaLink error: unexpected {type(exc).__name__}."
+
+
 class PrusaLinkClient:
     def __init__(
         self,
@@ -34,7 +56,7 @@ class PrusaLinkClient:
         self.client = httpx.AsyncClient(
             base_url=self.base_url,
             headers={"X-Api-Key": api_key},
-            timeout=10.0,
+            timeout=REQUEST_TIMEOUT_S,
             transport=transport,
         )
 

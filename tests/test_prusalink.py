@@ -1,9 +1,86 @@
 import httpx
 import pytest
 
-from prusa_mcp.prusalink import PrusaLinkClient
+from prusa_mcp.prusalink import REQUEST_TIMEOUT_S, PrusaLinkClient, describe_error
 
 DUMMY_KEY = "dummy-key-for-tests"
+UNREACHABLE = "PrusaLink unreachable: printer offline or wrong PRUSA_HOST."
+TIMED_OUT = "PrusaLink timed out after 10 s: printer busy or network slow."
+
+
+def _request() -> httpx.Request:
+    return httpx.Request(
+        "GET", "http://printer.test/api/printer", headers={"X-Api-Key": DUMMY_KEY}
+    )
+
+
+def _status_error(code: int) -> httpx.HTTPStatusError:
+    request = _request()
+    response = httpx.Response(code, request=request)
+    return httpx.HTTPStatusError("x", request=request, response=response)
+
+
+@pytest.mark.parametrize("exc_type", [httpx.ReadTimeout, httpx.ConnectTimeout])
+def test_describe_error_timeout(exc_type: type[httpx.TimeoutException]) -> None:
+    result = describe_error(exc_type("timed out", request=_request()))
+
+    assert REQUEST_TIMEOUT_S == 10.0
+    assert result == TIMED_OUT
+    assert DUMMY_KEY not in result
+
+
+@pytest.mark.parametrize("code", [401, 403])
+def test_describe_error_auth_rejected(code: int) -> None:
+    assert describe_error(_status_error(code)) == (
+        f"PrusaLink API key rejected (HTTP {code}): check PRUSA_API_KEY."
+    )
+
+
+def test_describe_error_unreachable() -> None:
+    exc = httpx.ConnectError("connection failed", request=_request())
+
+    assert describe_error(exc) == UNREACHABLE
+
+
+def test_describe_error_other_status() -> None:
+    assert describe_error(_status_error(500)) == "PrusaLink returned HTTP 500."
+
+
+def test_describe_error_unexpected_hides_text() -> None:
+    result = describe_error(ValueError(f"boom {DUMMY_KEY}"))
+
+    assert result == "PrusaLink error: unexpected ValueError."
+    assert DUMMY_KEY not in result
+
+
+@pytest.mark.asyncio
+async def test_get_printer_failures_give_distinct_safe_messages() -> None:
+    def connect(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection failed", request=request)
+
+    def unauthorized(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"error": "unauthorized"})
+
+    def timeout(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    messages = []
+    for handler in (connect, unauthorized, timeout):
+        client = PrusaLinkClient(
+            "printer.test", DUMMY_KEY, transport=httpx.MockTransport(handler)
+        )
+        try:
+            with pytest.raises(httpx.HTTPError) as caught:
+                await client.get_printer()
+        finally:
+            await client.close()
+        messages.append(describe_error(caught.value))
+
+    assert len(set(messages)) == 3
+    assert all(DUMMY_KEY not in message for message in messages)
+    assert "PRUSA_HOST" in messages[0]
+    assert "API key rejected" in messages[1]
+    assert "timed out after 10 s" in messages[2]
 
 
 @pytest.mark.asyncio
