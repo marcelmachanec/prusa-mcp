@@ -1,4 +1,5 @@
 import json
+import math
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -625,13 +626,18 @@ async def update_setting(key: str, value: float) -> str:
         key: Setting key (energy_czk_kwh, labor_czk_h, failure_rate_pct,
              default_markup_pct, printer_depreciation_czk_h,
              printer_energy_kwh_h, default_consumables_czk).
-        value: New numeric value.
+        value: New value; must be a finite number >= 0.
     """
     ctx = mcp.get_context()
     app: AppContext = ctx.request_context.lifespan_context
     existing = await db.get_setting(app.db, key)
     if existing is None:
         return json.dumps({"error": f"Unknown setting: {key}"}, indent=2)
+    if not math.isfinite(value) or value < 0:
+        return json.dumps(
+            {"error": f"Invalid value for {key}: must be a finite number >= 0"},
+            indent=2,
+        )
     await db.set_setting(app.db, key, value)
     return json.dumps({"updated": {key: value}}, indent=2)
 
