@@ -8,7 +8,9 @@ limits:
 models:
   intake: claude-opus-5-5
   spec: claude-opus-5-5
-  builder: claude-opus-5-5
+  builder: claude-sonnet-5-5
+trust:
+  actor: marcelmachanec
 paths:
   ui: []                     # no UI -> UX/UI reviews never run
   security:
